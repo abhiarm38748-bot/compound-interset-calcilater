@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Finassist - Comprehensive Financial Calculator Suite: Simple & Compound Interest, Home Loan EMI, Personal Loan, Car Loan, and Education Loan Calculator powered by Python Flask.">
+    <meta name="author" content="Finassist Tech">
+    <title>Finassist - Investment & Loan EMI Suite</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Normal Background Layer with EMI Financial Banner Artwork -->
+    <div class="app-background">
+        <div class="glow-orb orb-navy"></div>
+        <div class="glow-orb orb-olive"></div>
+        
+        <!-- Normal EMI Banner Background Overlay -->
+        <img src="{{ url_for('static', filename='emi_banner.jpg') }}" alt="Finassist EMI Financial Illustration" class="bg-normal-emi">
+    </div>
+
+    <div class="app-container">
+        <!-- Top Header Navigation -->
+        <header class="navbar">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-calculator"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>Finassist <span class="badge-pro">PRO</span></h1>
+                    <p>Financial Engineering & EMI Suite</p>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <!-- Theme Switcher Button -->
+                <button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Switch Theme">
+                    <i class="fa-solid fa-sun" id="themeIcon"></i>
+                    <span id="themeText">Bright White</span>
+                </button>
+
+                <div class="currency-selector">
+                    <label for="currencySelect"><i class="fa-solid fa-coins"></i> Currency:</label>
+                    <select id="currencySelect">
+                        <option value="₹">INR (₹)</option>
+                        <option value="$" selected>USD ($)</option>
+                        <option value="€">EUR (€)</option>
+                        <option value="£">GBP (£)</option>
+                    </select>
+                </div>
+                
+                <div class="preset-dropdown">
+                    <button class="btn-preset-toggle" id="presetBtn">
+                        <i class="fa-solid fa-bolt"></i> Quick Presets
+                    </button>
+                    <div class="preset-menu" id="presetMenu">
+                        <div class="preset-section-label">Investment Presets</div>
+                        <button type="button" class="preset-item" data-cat="general" data-p="10000" data-r="5" data-t="5" data-u="Y">
+                            <i class="fa-solid fa-piggy-bank"></i> Savings Account (5% for 5 Yrs)
+                        </button>
+                        <button type="button" class="preset-item" data-cat="general" data-p="100000" data-r="12" data-t="15" data-u="Y">
+                            <i class="fa-solid fa-arrow-trend-up"></i> Mutual Fund (12% for 15 Yrs)
+                        </button>
+
+                        <div class="preset-section-label">Loan Presets</div>
+                        <button type="button" class="preset-item" data-cat="home_loan" data-p="250000" data-r="8.5" data-t="20" data-u="Y">
+                            <i class="fa-solid fa-house-chimney"></i> Home Loan ($250K @ 8.5%, 20Y)
+                        </button>
+                        <button type="button" class="preset-item" data-cat="personal_loan" data-p="15000" data-r="12.5" data-t="3" data-u="Y">
+                            <i class="fa-solid fa-user"></i> Personal Loan ($15K @ 12.5%, 3Y)
+                        </button>
+                        <button type="button" class="preset-item" data-cat="car_loan" data-p="35000" data-r="9.0" data-t="5" data-u="Y">
+                            <i class="fa-solid fa-car"></i> Car Loan ($35K @ 9.0%, 5Y)
+                        </button>
+                        <button type="button" class="preset-item" data-cat="education_loan" data-p="50000" data-r="9.5" data-t="10" data-u="Y">
+                            <i class="fa-solid fa-graduation-cap"></i> Education Loan ($50K @ 9.5%, 10Y)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Category Selector Bar -->
+        <nav class="category-bar">
+            <button class="cat-tab active" data-cat="general">
+                <i class="fa-solid fa-chart-pie"></i> General Investment (SI / CI)
+            </button>
+            <button class="cat-tab" data-cat="home_loan">
+                <i class="fa-solid fa-house-chimney"></i> Home Loan
+            </button>
+            <button class="cat-tab" data-cat="personal_loan">
+                <i class="fa-solid fa-user"></i> Personal Loan
+            </button>
+            <button class="cat-tab" data-cat="car_loan">
+                <i class="fa-solid fa-car"></i> Car Loan
+            </button>
+            <button class="cat-tab" data-cat="education_loan">
+                <i class="fa-solid fa-graduation-cap"></i> Education Loan
+            </button>
+        </nav>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            <!-- Left Panel: Form Controls -->
+            <section class="card input-card">
+                <div class="card-header">
+                    <h2>
+                        <i id="catHeaderIcon" class="fa-solid fa-sliders"></i> 
+                        <span id="catHeaderTitle">Investment Parameters</span>
+                    </h2>
+                    <span class="sub-text" id="catHeaderSub">Adjust values to see real-time wealth projection</span>
+                </div>
+
+                <form id="calcForm" onsubmit="return false;">
+                    <!-- Principal / Loan Amount -->
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="principalInput" id="labelPrincipal">Principal Amount</label>
+                            <div class="input-wrapper currency-input-wrapper">
+                                <span class="currency-symbol">$</span>
+                                <input type="number" id="principalInput" min="100" max="10000000" step="100" value="10000" required>
+                            </div>
+                        </div>
+                        <input type="range" id="principalSlider" min="1000" max="1000000" step="1000" value="10000" class="range-slider">
+                        <div class="slider-ticks">
+                            <span id="minPLabel">$1K</span>
+                            <span id="midPLabel">$250K</span>
+                            <span id="maxPLabel">$1M</span>
+                        </div>
+                    </div>
+
+                    <!-- Annual Interest Rate -->
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="rateInput">Annual Interest Rate (%)</label>
+                            <div class="input-wrapper percent-input-wrapper">
+                                <input type="number" id="rateInput" min="0.1" max="50" step="0.1" value="8.5" required>
+                                <span class="input-suffix">%</span>
+                            </div>
+                        </div>
+                        <input type="range" id="rateSlider" min="0.5" max="30" step="0.25" value="8.5" class="range-slider">
+                        <div class="slider-ticks">
+                            <span>0.5%</span>
+                            <span>15%</span>
+                            <span>30%</span>
+                        </div>
+                    </div>
+
+                    <!-- Time Duration / Tenure -->
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="timeInput" id="labelTime">Time Period</label>
+                            <div class="time-control-group">
+                                <div class="unit-toggle">
+                                    <button type="button" class="unit-btn active" id="unitYears" data-unit="Y">Years</button>
+                                    <button type="button" class="unit-btn" id="unitMonths" data-unit="M">Months</button>
+                                </div>
+                                <div class="input-wrapper short-input">
+                                    <input type="number" id="timeInput" min="1" max="50" step="1" value="5" required>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="range" id="timeSlider" min="1" max="40" step="1" value="5" class="range-slider">
+                        <div class="slider-ticks">
+                            <span id="minTimeTick">1 Yr</span>
+                            <span id="midTimeTick">20 Yrs</span>
+                            <span id="maxTimeTick">40 Yrs</span>
+                        </div>
+                    </div>
+
+                    <!-- Compounding Frequency -->
+                    <div class="form-group" id="freqGroup">
+                        <label for="freqSelect">Compounding Frequency (for Compound Interest)</label>
+                        <div class="select-wrapper">
+                            <select id="freqSelect">
+                                <option value="1" selected>Annually (Once a year)</option>
+                                <option value="2">Semi-Annually (2 times a year)</option>
+                                <option value="4">Quarterly (4 times a year)</option>
+                                <option value="12">Monthly (12 times a year)</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down select-icon"></i>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="button-group">
+                        <button type="button" id="btnCalculate" class="btn btn-primary">
+                            <i class="fa-solid fa-calculator"></i> <span id="btnCalcText">Calculate Wealth</span>
+                        </button>
+                        <button type="button" id="btnReset" class="btn btn-secondary">
+                            <i class="fa-solid fa-arrow-rotate-left"></i> Reset
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right Panel: Results & Visualization Dashboard -->
+            <section class="results-container">
+                <!-- Investment Mode View Switcher Tabs -->
+                <div class="view-tabs" id="viewTabsContainer">
+                    <button class="tab-btn active" data-view="both">
+                        <i class="fa-solid fa-layer-group"></i> Side-by-Side Comparison
+                    </button>
+                    <button class="tab-btn" data-view="simple">
+                        <i class="fa-solid fa-chart-simple"></i> Simple Interest
+                    </button>
+                    <button class="tab-btn" data-view="compound">
+                        <i class="fa-solid fa-chart-line"></i> Compound Interest
+                    </button>
+                </div>
+
+                <!-- 1. Investment Metrics Grid -->
+                <div class="metrics-grid" id="investmentMetrics">
+                    <div class="metric-card card-principal">
+                        <div class="metric-icon"><i class="fa-solid fa-wallet"></i></div>
+                        <div class="metric-info">
+                            <span class="metric-label">Principal Invested</span>
+                            <h3 class="metric-value" id="valPrincipal">$10,000</h3>
+                        </div>
+                    </div>
+
+                    <div class="metric-card card-simple" id="cardSimple">
+                        <div class="metric-header">
+                            <span class="badge badge-simple">Simple Interest</span>
+                            <i class="fa-solid fa-percent icon-subtle"></i>
+                        </div>
+                        <div class="metric-body">
+                            <div class="stat-item">
+                                <span class="stat-label">Interest Earned</span>
+                                <span class="stat-value highlight-navy" id="valSiInterest">$4,250.00</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Total Amount</span>
+                                <span class="stat-value" id="valSiTotal">$14,250.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card card-compound" id="cardCompound">
+                        <div class="metric-header">
+                            <span class="badge badge-compound">Compound Interest</span>
+                            <i class="fa-solid fa-wheat-awn icon-subtle"></i>
+                        </div>
+                        <div class="metric-body">
+                            <div class="stat-item">
+                                <span class="stat-label">Interest Earned</span>
+                                <span class="stat-value highlight-olive" id="valCiInterest">$5,036.56</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Total Amount</span>
+                                <span class="stat-value" id="valCiTotal">$15,036.56</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Loan Metrics Grid -->
+                <div class="metrics-grid loan-metrics" id="loanMetrics" style="display: none;">
+                    <div class="metric-card card-emi">
+                        <div class="metric-header">
+                            <span class="badge badge-emi"><i class="fa-solid fa-calendar-check"></i> Monthly EMI</span>
+                        </div>
+                        <div class="metric-body">
+                            <span class="stat-label">Equated Monthly Installment</span>
+                            <h3 class="metric-value highlight-navy" id="valEmi">$205.17</h3>
+                        </div>
+                    </div>
+
+                    <div class="metric-card card-loan-interest">
+                        <div class="metric-header">
+                            <span class="badge badge-loan-int">Total Interest</span>
+                        </div>
+                        <div class="metric-body">
+                            <span class="stat-label">Total Interest Payable</span>
+                            <h3 class="metric-value highlight-olive" id="valLoanInterest">$2,310.20</h3>
+                        </div>
+                    </div>
+
+                    <div class="metric-card card-loan-total">
+                        <div class="metric-header">
+                            <span class="badge badge-total-pay">Total Outflow</span>
+                        </div>
+                        <div class="metric-body">
+                            <span class="stat-label">Principal + Interest</span>
+                            <h3 class="metric-value" id="valLoanTotal">$12,310.20</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compounding Gain Highlight Banner -->
+                <div class="compounding-bonus-banner" id="bonusBanner">
+                    <div class="banner-icon">
+                        <i class="fa-solid fa-rocket"></i>
+                    </div>
+                    <div class="banner-text">
+                        <h4 id="bannerTitle">Compounding Power Boost!</h4>
+                        <p id="bannerDesc">Compound Interest earns <strong id="valBonusDiff">$786.56</strong> extra compared to Simple Interest over this duration (<span id="valBonusMultiplier">1.18x</span> returns).</p>
+                    </div>
+                </div>
+
+                <!-- Charts Container -->
+                <div class="charts-wrapper">
+                    <div class="card chart-card">
+                        <div class="chart-header">
+                            <h3><i class="fa-solid fa-chart-pie"></i> <span id="donutChartTitle">Wealth Breakdown</span></h3>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="donutChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card chart-card">
+                        <div class="chart-header">
+                            <h3><i class="fa-solid fa-chart-area"></i> <span id="lineChartTitle">Growth Trajectory Over Time</span></h3>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Lower Section: Detailed Schedule Table -->
+        <section class="card schedule-section">
+            <div class="schedule-header">
+                <div class="schedule-title">
+                    <h2><i class="fa-solid fa-table-list"></i> <span id="tableSectionTitle">Year-by-Year Growth Schedule</span></h2>
+                    <p id="tableSectionSub">Detailed breakdown of annual interest accrued and cumulative balance</p>
+                </div>
+                <div class="schedule-actions">
+                    <button class="btn btn-outline" id="btnShareLink" title="Copy sharable URL link with current calculation inputs">
+                        <i class="fa-solid fa-link"></i> <span id="shareBtnText">Copy URL Link</span>
+                    </button>
+                    <button class="btn btn-outline" id="btnExportCsv">
+                        <i class="fa-solid fa-file-csv"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="schedule-table" id="scheduleTable">
+                    <thead id="scheduleTableHead">
+                        <!-- Dynamic header depending on mode -->
+                    </thead>
+                    <tbody id="scheduleTableBody">
+                        <!-- Dynamic rows populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p><i class="fa-solid fa-shield-halved"></i> Finassist Engineering Suite | White, Navy Blue & Olive Green Theme | Simple Interest $SI = \frac{P \times R \times T}{100}$ | Compound Interest $A = P(1 + \frac{R}{100n})^{nT}$</p>
+        </footer>
+    </div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
